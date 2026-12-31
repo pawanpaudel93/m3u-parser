@@ -139,6 +139,25 @@ def temp_mixed_schemes_m3u(tmpdir):
 
 # Test M3uParser class
 class TestM3uParser:
+    def test_multiple_vlc_options(self, tmp_path):
+        playlist = tmp_path / "options.m3u"
+        playlist.write_text("""#EXTM3U
+#EXTINF:-1,First
+#EXTVLCOPT:network-caching=1000
+#EXTVLCOPT:http-referrer=https://example.com/
+#EXTVLCOPT:http-user-agent=Example
+https://example.com/first
+#EXTINF:-1,Missing
+#EXTINF:-1,Last
+https://example.com/last
+""")
+        streams = M3uParser().parse_m3u(str(playlist), check_live=False).get_list()
+        assert [(item["name"], item["url"]) for item in streams] == [
+            ("First", "https://example.com/first"),
+            ("Last", "https://example.com/last"),
+        ]
+
+
     # Test parsing of M3U content
     def test_parse_m3u(self, temp_m3u_file):
         parser = M3uParser()
