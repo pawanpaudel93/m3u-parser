@@ -184,20 +184,21 @@ class M3uParser:
     async def _parse_line(self, line_num: int):
         line_info = self._lines[line_num]
         stream_link = ""
-        streams_link = []
         status = "BAD"
-        try:
-            for i in [1, 2]:
-                if self._lines[line_num + i] and (is_valid_url(self._lines[line_num + i], self._schemes)):
-                    streams_link.append(self._lines[line_num + i])
-                    break
-                elif self._lines[line_num + i] and re.search(self._file_regex, self._lines[line_num + i]):
-                    status = "GOOD"
-                    streams_link.append(self._lines[line_num + i])
-                    break
-            stream_link = streams_link[0]
-        except IndexError:
-            pass
+        # An entry can contain several option lines, but never another entry's URL.
+        for index in range(line_num + 1, len(self._lines)):
+            candidate = self._lines[index]
+            if candidate.startswith("#EXTINF"):
+                break
+            if candidate.startswith("#"):
+                continue
+            if is_valid_url(candidate, self._schemes):
+                stream_link = candidate
+                break
+            if re.search(self._file_regex, candidate):
+                status = "GOOD"
+                stream_link = candidate
+                break
         if line_info and stream_link:
             info = {}
             # Title
